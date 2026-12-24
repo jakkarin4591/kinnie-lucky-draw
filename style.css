@@ -1,10 +1,13 @@
 :root {
+  --sky: #8fd2f5;
+  --blue: #0b5c94;
+  --blue-deep: #0a4570;
   --red: #b81d2c;
   --red-deep: #8f1220;
   --yellow: #ffd23f;
-  --ink: #2b0d11;
-  --muted: #6d5558;
-  --line: #e3d5d7;
+  --ink: #0d2a3f;
+  --muted: #4f6676;
+  --line: #d3e0e9;
   --paper: #fff;
   --display: 'Mitr', 'Sarabun', sans-serif;
 }
@@ -16,8 +19,7 @@ h1, h2 { font-family: var(--display); font-weight: 600; line-height: 1.35; margi
 p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-dialog :focus-visible, .admin :focus-visible { outline-color: var(--red); }
+:focus-visible { outline: 3px solid var(--blue-deep); outline-offset: 2px; }
 
 .primary, .ghost, .plain, .danger {
   display: inline-block; min-height: 46px; padding: 9px 20px; border-radius: 10px; border: 2px solid transparent;
@@ -25,8 +27,8 @@ dialog :focus-visible, .admin :focus-visible { outline-color: var(--red); }
 }
 .primary { background: var(--yellow); color: var(--ink); }
 .primary:hover { background: #ffc814; }
-.ghost { background: transparent; border-color: #fff; color: #fff; }
-.ghost:hover { background: #fff; color: var(--red-deep); }
+.ghost { background: transparent; border-color: var(--blue-deep); color: var(--blue-deep); }
+.ghost:hover { background: #fff; }
 .plain { background: #fff; border-color: var(--line); color: var(--ink); }
 .plain:hover { border-color: var(--ink); }
 .danger { background: var(--red); color: #fff; }
@@ -34,7 +36,7 @@ dialog :focus-visible, .admin :focus-visible { outline-color: var(--red); }
 button:disabled { cursor: default; opacity: .6; }
 
 /* หน้าพนักงาน */
-.staff { background: var(--red); color: #fff; min-height: 100vh; }
+.staff { background: var(--sky); color: var(--ink); min-height: 100vh; }
 .intro h1 { font-size: clamp(1.75rem, 6vw, 2.75rem); }
 .intro p { font-size: 1.1875rem; }
 #reload { margin-top: 20px; }
@@ -45,17 +47,17 @@ button:disabled { cursor: default; opacity: .6; }
 .tag {
   position: relative; height: 74px; padding: 0 5px; border: 0; background: none; opacity: 1;
 }
-.tag::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--red-deep); }
+.tag::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--blue); }
 .tag span {
   position: relative; display: grid; place-items: center; height: 100%; padding-top: 16px;
-  background: radial-gradient(circle at 50% 12px, var(--red-deep) 4px, var(--paper) 4.7px);
-  color: var(--red-deep); border-radius: 6px;
+  background: radial-gradient(circle at 50% 12px, var(--blue) 4px, var(--paper) 4.7px);
+  color: var(--blue); border-radius: 6px;
   font: 600 1.4375rem/1 var(--display); font-variant-numeric: tabular-nums;
   transform-origin: 50% 12px; transition: transform .18s ease-out;
 }
 .tag:nth-child(3n) span { transform: rotate(1.6deg); }
 .tag:nth-child(4n + 1) span { transform: rotate(-1.8deg); }
-.tag:not(:disabled):hover span, .tag:focus-visible span { background: radial-gradient(circle at 50% 12px, var(--red-deep) 4px, var(--yellow) 4.7px); transform: rotate(5deg); }
+.tag:not(:disabled):hover span, .tag:focus-visible span { background: radial-gradient(circle at 50% 12px, var(--blue) 4px, var(--yellow) 4.7px); transform: rotate(5deg); }
 .tag:disabled { opacity: 1; }
 .tag:disabled span { opacity: .55; }
 .tag.gone span { visibility: hidden; }
@@ -63,26 +65,25 @@ button:disabled { cursor: default; opacity: .6; }
 .ticket-view { margin-top: 28px; display: grid; justify-items: center; gap: 20px; text-align: center; }
 .ticket {
   width: min(100%, 340px); padding: 56px 24px 28px; border-radius: 16px; color: var(--ink);
-  background: radial-gradient(circle at 50% 28px, var(--red) 11px, var(--paper) 11.8px);
+  background: radial-gradient(circle at 50% 28px, var(--sky) 11px, var(--paper) 11.8px);
 }
-.ticket strong { display: block; font: 600 7rem/1.15 var(--display); color: var(--red); font-variant-numeric: tabular-nums; }
+.ticket strong { display: block; font: 600 7rem/1.15 var(--display); color: var(--blue); font-variant-numeric: tabular-nums; }
 .ticket-name { font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 
 /* ขั้นแรก กรอกสาขาและชื่อ */
 .card { max-width: 440px; margin-top: 22px; padding: 24px; border-radius: 16px; background: #fff; color: var(--ink); }
 .card h2 { font-size: 1.375rem; }
 .card .primary { width: 100%; margin-top: 22px; }
-.card :focus-visible { outline-color: var(--red); }
 .person-bar { margin-top: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .person-bar button { min-height: 40px; padding: 4px 8px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 .dialog-person { font-size: 1.1875rem; font-weight: 600; overflow-wrap: anywhere; }
 
 /* กล่องยืนยัน */
 dialog { width: min(440px, calc(100% - 24px)); padding: 24px; border: 0; border-radius: 16px; color: var(--ink); }
-dialog::backdrop { background: rgb(43 13 17 / .7); }
+dialog::backdrop { background: rgb(10 35 54 / .7); }
 dialog h2 { font-size: 1.625rem; margin-bottom: 4px; }
 label { display: block; margin-top: 14px; font-weight: 600; }
-input, select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid #a08a8d; border-radius: 10px; background: #fff; font-weight: 400; }
+input, select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid #7690a2; border-radius: 10px; background: #fff; font-weight: 400; }
 label input, label select { margin-top: 4px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .actions button { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
@@ -103,7 +104,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
 th { white-space: nowrap; color: var(--muted); font-weight: 600; }
 td { min-width: 5em; }
-td:first-child { min-width: 0; font: 600 1.125rem/1.4 var(--display); color: var(--red); font-variant-numeric: tabular-nums; }
+td:first-child { min-width: 0; font: 600 1.125rem/1.4 var(--display); color: var(--blue); font-variant-numeric: tabular-nums; }
 td:nth-child(2) { min-width: 10em; }
 td:nth-child(4) { white-space: nowrap; }
 .link { min-height: 40px; padding: 4px 8px; border: 0; background: none; color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
