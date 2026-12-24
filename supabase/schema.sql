@@ -10,7 +10,6 @@ create table private.settings (
   title text not null default 'จับสลากปีใหม่ Kinnie Food',
   total integer not null default 195 check (total > 0),
   is_open boolean not null default true,
-  code_label text not null default 'รหัสพนักงาน',
   password_hash text
 );
 insert into private.settings default values;
@@ -25,11 +24,11 @@ insert into private.branches (name) values
   ('YWCA'), ('ทศมินทร์'), ('กรุงศรีพระราม3'), ('กรุงศรีเพลินจิต'), ('O-nes'),
   ('รัฐสภา'), ('ธรรมศาสตร์'), ('One Bangkok'), ('เสริมมิตร');
 
--- primary key กันเบอร์ซ้ำ และ unique กันคนเดียวเลือกสองเบอร์ แม้กดพร้อมกัน
+-- primary key กันเบอร์ซ้ำ และ unique กันชื่อเดิมในสาขาเดิมเลือกสองเบอร์ แม้กดพร้อมกัน
 create table private.picks (
   number integer constraint picks_number_key primary key,
   name text not null,
-  code text not null constraint picks_code_key unique,
+  person_key text not null constraint picks_person_key unique,
   branch text not null,
   token text not null,
   picked_at timestamptz not null default now()
@@ -39,7 +38,6 @@ create table private.cancelled_picks (
   id bigint generated always as identity primary key,
   number integer not null,
   name text not null,
-  code text not null,
   branch text not null,
   picked_at timestamptz not null,
   cancelled_at timestamptz not null default now()
@@ -60,10 +58,10 @@ language sql immutable set search_path = '' as $$
   select left(btrim(regexp_replace(coalesce(value, ''), '\s+', ' ', 'g')), max_length);
 $$;
 
--- ทำให้ " ab-01 " "AB01" และ "AB๐๑" นับเป็นรหัสเดียวกัน
-create function private.normalize_code(value text) returns text
+-- ชื่อเดียวกันในสาขาเดียวกันนับเป็นคนเดียวกัน แม้เว้นวรรคหรือพิมพ์เล็กใหญ่ต่างกัน
+create function private.person_key(branch text, name text) returns text
 language sql immutable set search_path = '' as $$
-  select left(upper(regexp_replace(translate(coalesce(value, ''), '๐๑๒๓๔๕๖๗๘๙', '0123456789'), '[\s-]', '', 'g')), 40);
+  select branch || '|' || lower(regexp_replace(name, '\s', '', 'g'));
 $$;
 
 create function private.public_pick(p private.picks) returns jsonb
@@ -80,23 +78,23 @@ $$;
 create function public.draw_state() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'ok', true, 'title', s.title, 'total', s.total, 'open', s.is_open, 'codeLabel', s.code_label,
+    'ok', true, 'title', s.title, 'total', s.total, 'open', s.is_open,
     'branches', coalesce((select jsonb_agg(b.name order by b.position) from private.branches b), '[]'),
     'taken', coalesce((select jsonb_agg(p.number order by p.number) from private.picks p), '[]'))
   from private.settings s;
 $$;
 
-create function public.draw_pick(p_number integer, p_name text, p_code text, p_branch text, p_token text) returns jsonb
+create function public.draw_pick(p_number integer, p_name text, p_branch text, p_token text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   v_settings private.settings;
   v_pick private.picks;
   v_name text := private.clean(p_name, 100);
-  v_code text := private.normalize_code(p_code);
+  v_person_key text := private.person_key(p_branch, private.clean(p_name, 100));
   v_token text := private.clean(p_token, 64);
 begin
   select * into v_settings from private.settings;
-  if v_name = '' or v_code = '' or v_token = '' then
+  if v_name = '' or v_token = '' then
     return private.fail('invalid', 'กรุณากรอกข้อมูลให้ครบทุกช่อง');
   end if;
   if not exists (select 1 from private.branches b where b.name = p_branch) then
@@ -108,21 +106,21 @@ begin
 
   if v_settings.is_open then
     begin
-      insert into private.picks (number, name, code, branch, token)
-      values (p_number, v_name, v_code, p_branch, v_token) returning * into v_pick;
+      insert into private.picks (number, name, person_key, branch, token)
+      values (p_number, v_name, v_person_key, p_branch, v_token) returning * into v_pick;
       return jsonb_build_object('ok', true, 'pick', private.public_pick(v_pick));
     exception when unique_violation then
       null; -- หาสาเหตุด้านล่าง
     end;
   end if;
 
-  select * into v_pick from private.picks p where p.code = v_code;
+  select * into v_pick from private.picks p where p.person_key = v_person_key;
   if found then
     -- เครื่องเดิมส่งซ้ำเพราะเน็ตหลุด ให้ตอบผลเดิมกลับไป
     if v_pick.token = v_token then
       return jsonb_build_object('ok', true, 'pick', private.public_pick(v_pick));
     end if;
-    return private.fail('already_picked', format('%sนี้เลือกเบอร์ %s ไปแล้ว หากไม่ใช่คุณ กรุณาแจ้ง admin', v_settings.code_label, v_pick.number));
+    return private.fail('already_picked', format('ชื่อนี้ในสาขา %s เลือกเบอร์ %s ไปแล้ว ถ้าไม่ใช่คุณ กรุณาใส่ชื่อและนามสกุลเต็ม', v_pick.branch, v_pick.number));
   end if;
   if not v_settings.is_open then
     return private.fail('closed', 'ปิดรับการเลือกเบอร์แล้ว');
@@ -146,21 +144,21 @@ begin
     return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
   end if;
   return public.draw_state() || jsonb_build_object('picks', (
-    select coalesce(jsonb_agg(private.public_pick(p) || jsonb_build_object('code', p.code)), '[]') from private.picks p));
+    select coalesce(jsonb_agg(private.public_pick(p)), '[]') from private.picks p));
 end;
 $$;
 
-create function public.draw_cancel(p_password text, p_number integer, p_code text) returns jsonb
+create function public.draw_cancel(p_password text, p_number integer, p_name text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 begin
   if not private.is_admin(p_password) then
     return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
   end if;
   with removed as (
-    delete from private.picks p where p.number = p_number and p.code = p_code returning *
+    delete from private.picks p where p.number = p_number and p.name = p_name returning *
   )
-  insert into private.cancelled_picks (number, name, code, branch, picked_at)
-  select r.number, r.name, r.code, r.branch, r.picked_at from removed r;
+  insert into private.cancelled_picks (number, name, branch, picked_at)
+  select r.number, r.name, r.branch, r.picked_at from removed r;
   if not found then
     return private.fail('not_found', 'ไม่พบรายการนี้ อาจถูกยกเลิกไปแล้ว');
   end if;
@@ -181,11 +179,11 @@ $$;
 
 revoke execute on all functions in schema private from public, anon, authenticated;
 revoke execute on function
-  public.draw_state(), public.draw_pick(integer, text, text, text, text), public.draw_check(integer, text),
+  public.draw_state(), public.draw_pick(integer, text, text, text), public.draw_check(integer, text),
   public.draw_list(text), public.draw_cancel(text, integer, text), public.draw_set_open(text, boolean)
   from public, authenticated;
 grant execute on function
-  public.draw_state(), public.draw_pick(integer, text, text, text, text), public.draw_check(integer, text),
+  public.draw_state(), public.draw_pick(integer, text, text, text), public.draw_check(integer, text),
   public.draw_list(text), public.draw_cancel(text, integer, text), public.draw_set_open(text, boolean)
   to anon;
 

@@ -1,7 +1,7 @@
 (function () {
   const REFRESH_MS = 10000;
   const $ = (id) => document.getElementById(id);
-  const form = $('form');
+  const personForm = $('person-form');
   const dialog = $('dialog');
 
   let state = null;
@@ -11,9 +11,10 @@
   const store = {
     get(key) { try { return JSON.parse(localStorage.getItem('draw.' + key)); } catch { return null; } },
     set(key, value) { try { localStorage.setItem('draw.' + key, JSON.stringify(value)); } catch { /* โหมดส่วนตัวบางเครื่องเก็บข้อมูลไม่ได้ */ } },
-    clear() { try { localStorage.removeItem('draw.ticket'); localStorage.removeItem('draw.token'); } catch { /* เหมือนด้านบน */ } },
+    clear() { try { for (const key of ['ticket', 'token', 'person']) localStorage.removeItem('draw.' + key); } catch { /* เหมือนด้านบน */ } },
   };
 
+  let person = store.get('person');
   let token = store.get('token') || newToken();
 
   function newToken() {
@@ -23,6 +24,7 @@
   }
 
   function show(view) {
+    personForm.hidden = view !== 'person';
     $('board-view').hidden = view !== 'board';
     $('ticket-view').hidden = view !== 'ticket';
     $('reload').hidden = view !== 'error';
@@ -47,7 +49,6 @@
   function render() {
     document.title = state.title;
     $('title').textContent = state.title;
-    $('code-label').textContent = state.codeLabel;
     if ($('board').childElementCount !== state.total) buildBoard();
 
     const free = new Set(freeNumbers());
@@ -58,6 +59,8 @@
       button.classList.toggle('gone', !isFree);
       button.setAttribute('aria-label', isFree ? `เบอร์ ${number}` : `เบอร์ ${number} ถูกเลือกแล้ว`);
     }
+    $('person-bar').hidden = !person;
+    if (person) $('person').textContent = `${person.name}, ${person.branch}`;
     $('random').hidden = !state.open || free.size === 0;
     $('status').textContent =
       free.size === 0 ? 'ทุกเบอร์ถูกเลือกครบแล้ว'
@@ -65,17 +68,30 @@
       : `เหลือ ${free.size} จาก ${state.total} เบอร์`;
   }
 
-  // สร้างช่องสาขาเฉพาะตอนรายชื่อเปลี่ยน จะได้ไม่ล้างค่าที่กำลังกรอก
+  // สร้างรายชื่อสาขาใหม่เฉพาะตอนข้อมูลเปลี่ยน จะได้ไม่ล้างค่าที่กำลังเลือก
   let branchKey = null;
-  function renderBranch() {
+  function renderBranches() {
     const key = JSON.stringify(state.branches);
     if (key === branchKey) return;
     branchKey = key;
-    const field = document.createElement('select');
-    field.append(new Option('เลือกสาขา', ''), ...state.branches.map((b) => new Option(b, b)));
-    field.name = 'branch';
-    field.required = true;
-    $('branch-slot').replaceChildren(field);
+    const current = $('branch').value || (person && person.branch) || '';
+    $('branch').replaceChildren(new Option('เลือกสาขา', ''), ...state.branches.map((b) => new Option(b, b)));
+    if (state.branches.includes(current)) $('branch').value = current;
+  }
+
+  function showPersonForm(message) {
+    if (person) {
+      $('branch').value = person.branch;
+      personForm.elements.name.value = person.name;
+    }
+    setError('person-error', message);
+    show('person');
+    window.scrollTo(0, 0);
+  }
+
+  function setError(id, message) {
+    $(id).textContent = message || '';
+    $(id).hidden = !message;
   }
 
   function showTicket(pick) {
@@ -93,7 +109,7 @@
     state = result;
     if (!$('ticket-view').hidden) return result;
     render();
-    if (!dialog.open) renderBranch();
+    renderBranches();
     return result;
   }
 
@@ -110,6 +126,7 @@
       const result = await callApi('draw_check', { p_number: ticket.number, p_token: token });
       if (!result.ok || result.pick) return showTicket(result.pick || ticket);
       store.clear();
+      if (person) store.set('person', person);
       token = newToken();
     }
 
@@ -118,7 +135,9 @@
       $('status').textContent = result.message;
       return show('error');
     }
-    show('board');
+    const canPick = state.open && state.taken.length < state.total;
+    if (person || !canPick) show('board');
+    else showPersonForm();
     if (ticket) $('status').textContent = `เบอร์ ${ticket.number} ของคุณถูก admin ยกเลิกแล้ว กรุณาเลือกใหม่`;
   }
 
@@ -126,14 +145,9 @@
     selected = number;
     $('picked').textContent = number;
     $('confirm').textContent = `ยืนยันเบอร์ ${number}`;
-    $('form-error').hidden = true;
-    renderBranch();
+    $('dialog-person').textContent = `${person.name}, ${person.branch}`;
+    setError('dialog-error');
     dialog.showModal();
-  }
-
-  function showError(message) {
-    $('form-error').textContent = message;
-    $('form-error').hidden = false;
   }
 
   function setSubmitting(value) {
@@ -156,18 +170,28 @@
   $('back').addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', (event) => { if (submitting) event.preventDefault(); });
 
-  form.addEventListener('submit', async (event) => {
+  personForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    const { name, branch } = Object.fromEntries(new FormData(personForm));
+    if (!name.trim()) return setError('person-error', 'กรุณากรอกชื่อ-นามสกุล');
+    person = { name: name.trim().replace(/\s+/g, ' '), branch };
+    store.set('person', person);
+    render();
+    show('board');
+    window.scrollTo(0, 0);
+  });
+
+  $('edit-person').addEventListener('click', () => showPersonForm());
+
+  $('confirm').addEventListener('click', async () => {
     if (submitting) return;
     setSubmitting(true);
-    $('form-error').hidden = true;
-    const { name, code, branch } = Object.fromEntries(new FormData(form));
-    const result = await callApi('draw_pick', { p_number: selected, p_name: name, p_code: code, p_branch: branch, p_token: token });
+    setError('dialog-error');
+    const result = await callApi('draw_pick', { p_number: selected, p_name: person.name, p_branch: person.branch, p_token: token });
     setSubmitting(false);
 
     if (result.ok) {
       store.set('ticket', result.pick);
-      form.reset();
       dialog.close();
       return showTicket(result.pick);
     }
@@ -175,19 +199,25 @@
       state.taken = result.taken;
       render();
     }
+    if (result.code === 'already_picked' || result.code === 'invalid') {
+      dialog.close();
+      return showPersonForm(result.message);
+    }
     if (result.code === 'closed') refresh();
-    showError(result.message);
+    setError('dialog-error', result.message);
   });
 
   $('next-person').addEventListener('click', () => {
     store.clear();
+    person = null;
+    personForm.reset();
     token = newToken();
     load();
   });
   $('reload').addEventListener('click', load);
 
-  setInterval(() => { if (!document.hidden && !$('board-view').hidden && !submitting) refresh(); }, REFRESH_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('board-view').hidden && !submitting) refresh(); });
+  setInterval(() => { if (!document.hidden && state && $('ticket-view').hidden && !submitting) refresh(); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state && $('ticket-view').hidden && !submitting) refresh(); });
 
   load();
 })();

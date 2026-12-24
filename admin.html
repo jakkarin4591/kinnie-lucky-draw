@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="admin">
 <main>
@@ -31,7 +31,7 @@
       </div>
     </header>
     <div class="tools">
-      <input type="search" id="search" placeholder="ค้นหาชื่อ รหัส หรือเบอร์" aria-label="ค้นหา">
+      <input type="search" id="search" placeholder="ค้นหาชื่อหรือเบอร์" aria-label="ค้นหา">
       <select id="branch" aria-label="กรองตามสาขา"></select>
       <select id="sort" aria-label="เรียงลำดับ">
         <option value="time">ล่าสุดก่อน</option>
@@ -42,7 +42,7 @@
     <p id="panel-error" class="error" role="alert" hidden></p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>เบอร์</th><th>ชื่อ-นามสกุล</th><th id="code-head"></th><th>สาขา</th><th>เวลา</th><th><span class="sr">จัดการ</span></th></tr></thead>
+        <thead><tr><th>เบอร์</th><th>ชื่อ-นามสกุล</th><th>สาขา</th><th>เวลา</th><th><span class="sr">จัดการ</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -59,8 +59,8 @@
     <button type="button" id="cancel" class="danger">ยกเลิกเบอร์</button>
   </div>
 </dialog>
-<script src="config.js"></script>
-<script src="api.js"></script>
-<script src="admin.js"></script>
+<script src="config.js?v=2"></script>
+<script src="api.js?v=2"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

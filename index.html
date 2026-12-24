@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="staff">
 <main>
@@ -18,7 +18,16 @@
     <p id="status" role="status">กำลังโหลดเบอร์…</p>
   </header>
 
+  <form id="person-form" class="card" hidden>
+    <h2>กรอกข้อมูลก่อนเลือกเบอร์</h2>
+    <label>สาขา<select name="branch" id="branch" required></select></label>
+    <label>ชื่อ-นามสกุล<input name="name" required maxlength="100" autocomplete="name"></label>
+    <p id="person-error" class="error" role="alert" hidden></p>
+    <button type="submit" class="primary">ไปเลือกเบอร์</button>
+  </form>
+
   <section id="board-view" hidden>
+    <p id="person-bar" class="person-bar"><span id="person"></span> <button type="button" id="edit-person">แก้ไข</button></p>
     <div class="board-bar">
       <p>แตะเบอร์ที่ต้องการ เลือกได้คนละ 1 เบอร์</p>
       <button type="button" id="random" class="ghost">สุ่มเบอร์ให้ฉัน</button>
@@ -41,21 +50,17 @@
 </main>
 
 <dialog id="dialog" aria-labelledby="dialog-title">
-  <form id="form">
-    <h2 id="dialog-title">เบอร์ <span id="picked"></span></h2>
-    <p>กรอกข้อมูลแล้วกดยืนยัน เมื่อยืนยันแล้วจะเปลี่ยนเบอร์เองไม่ได้</p>
-    <label>ชื่อ-นามสกุล<input name="name" required maxlength="100" autocomplete="name"></label>
-    <label><span id="code-label">รหัสพนักงาน</span><input name="code" required maxlength="40" autocomplete="off"></label>
-    <label>สาขา<span id="branch-slot"></span></label>
-    <p id="form-error" class="error" role="alert" hidden></p>
-    <div class="actions">
-      <button type="button" id="back" class="plain">เลือกเบอร์อื่น</button>
-      <button type="submit" id="confirm" class="primary">ยืนยัน</button>
-    </div>
-  </form>
+  <h2 id="dialog-title">เลือกเบอร์ <span id="picked"></span> ใช่ไหม</h2>
+  <p id="dialog-person" class="dialog-person"></p>
+  <p>เมื่อยืนยันแล้วจะเปลี่ยนเบอร์เองไม่ได้</p>
+  <p id="dialog-error" class="error" role="alert" hidden></p>
+  <div class="actions">
+    <button type="button" id="back" class="plain">เลือกเบอร์อื่น</button>
+    <button type="button" id="confirm" class="primary">ยืนยัน</button>
+  </div>
 </dialog>
-<script src="config.js"></script>
-<script src="api.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=2"></script>
+<script src="api.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

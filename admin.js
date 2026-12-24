@@ -45,7 +45,7 @@
     const byNumber = $('sort').value === 'number';
     return data.picks
       .filter((p) => !branch || p.branch === branch)
-      .filter((p) => !query || String(p.number) === query || `${p.name} ${p.code}`.toLowerCase().includes(query))
+      .filter((p) => !query || String(p.number) === query || p.name.toLowerCase().includes(query))
       .sort((a, b) => (byNumber ? a.number - b.number : b.time.localeCompare(a.time)));
   }
 
@@ -60,7 +60,6 @@
 
   function render() {
     $('title').textContent = data.title;
-    $('code-head').textContent = data.codeLabel;
     $('toggle').textContent = data.open ? 'ปิดรับการเลือกเบอร์' : 'เปิดรับการเลือกเบอร์';
     $('summary').textContent = `เลือกแล้ว ${data.picks.length} คน เหลือ ${data.total - data.picks.length} จาก ${data.total} เบอร์ (${data.open ? 'เปิดรับอยู่' : 'ปิดรับแล้ว'})`;
     renderBranches();
@@ -71,7 +70,7 @@
     const picks = visiblePicks();
     $('rows').replaceChildren(...picks.map((p) => {
       const row = document.createElement('tr');
-      for (const value of [p.number, p.name, p.code, p.branch, formatTime(p.time)]) {
+      for (const value of [p.number, p.name, p.branch, formatTime(p.time)]) {
         row.append(Object.assign(document.createElement('td'), { textContent: value }));
       }
       const button = Object.assign(document.createElement('button'), { type: 'button', className: 'link', textContent: 'ยกเลิก' });
@@ -95,7 +94,7 @@
 
   $('cancel').addEventListener('click', async () => {
     $('cancel').disabled = true;
-    const result = await callApi('draw_cancel', { p_password: password, p_number: cancelling.number, p_code: cancelling.code });
+    const result = await callApi('draw_cancel', { p_password: password, p_number: cancelling.number, p_name: cancelling.name });
     $('cancel').disabled = false;
     // not_found เกิดได้เมื่อระบบส่งซ้ำหลังเน็ตหลุด แปลว่ายกเลิกไปแล้ว
     if (!result.ok && result.code !== 'not_found') return setError('dialog-error', result.message);
@@ -131,7 +130,7 @@
   $('export').addEventListener('click', () => {
     // เติม ' หน้าข้อความที่ Excel จะตีความเป็นสูตร
     const quote = (value) => `"${String(value).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
-    const lines = [['เบอร์', 'ชื่อ-นามสกุล', data.codeLabel, 'สาขา', 'เวลา'], ...visiblePicks().map((p) => [p.number, p.name, p.code, p.branch, formatTime(p.time)])];
+    const lines = [['เบอร์', 'ชื่อ-นามสกุล', 'สาขา', 'เวลา'], ...visiblePicks().map((p) => [p.number, p.name, p.branch, formatTime(p.time)])];
     // BOM ทำให้ Excel อ่านภาษาไทยถูกต้อง
     const blob = new Blob(['\ufeff' + lines.map((l) => l.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'ผลจับสลาก.csv' });
