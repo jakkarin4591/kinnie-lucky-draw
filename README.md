@@ -2,8 +2,8 @@
 
 พนักงานเปิดลิงก์ เลือกสาขา ใส่ชื่อ แล้วเลือกเบอร์ 1 ถึง 195 ได้คนละหนึ่งเบอร์ (ชื่อเดียวกันในสาขาเดียวกันนับเป็นคนเดียวกัน) เบอร์ที่ถูกเลือกแล้วจะหายไปจากหน้าเว็บ
 
-- หน้าพนักงาน: https://jakkarin4591.github.io/kinnie-lucky-draw/
-- หน้า admin (ใช้รหัสผ่าน): https://jakkarin4591.github.io/kinnie-lucky-draw/admin.html
+- หน้าพนักงาน: https://kinnie-lucky-draw.vercel.app/
+- หน้า admin (ใช้รหัสผ่าน): https://kinnie-lucky-draw.vercel.app/admin.html
 
 ## หน้า admin ทำอะไรได้
 
@@ -14,6 +14,6 @@
 
 ## โครงสร้าง
 
-หน้าเว็บอยู่บน GitHub Pages ข้อมูลอยู่ใน Supabase ตาม `supabase/schema.sql` ชื่อพนักงานและรหัสผ่านไม่ได้อยู่ใน repository นี้
+หน้าเว็บอยู่บน Vercel ซึ่งอัปเดตเองเมื่อ repository นี้เปลี่ยน ข้อมูลอยู่ใน Supabase ตาม `supabase/schema.sql` ชื่อพนักงานและรหัสผ่านไม่ได้อยู่ใน repository นี้
 
 Supabase แผนฟรีจะหยุดโปรเจกต์ที่ไม่มีการใช้งานครบ 1 สัปดาห์ จึงควรดาวน์โหลด CSV เก็บไว้หลังจบกิจกรรม
