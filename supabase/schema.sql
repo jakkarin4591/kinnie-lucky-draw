@@ -8,7 +8,6 @@ revoke all on schema private from public, anon, authenticated;
 create table private.settings (
   id boolean primary key default true check (id),
   title text not null default 'จับสลากปีใหม่ 2570 Kinnie Food',
-  total integer not null default 200 check (total > 0),
   is_open boolean not null default true,
   password_hash text
 );
@@ -24,9 +23,15 @@ insert into private.branches (name) values
   ('YWCA'), ('ทศมินทร์'), ('กรุงศรีพระราม3'), ('กรุงศรีเพลินจิต'), ('O-nes'),
   ('รัฐสภา'), ('ธรรมศาสตร์'), ('One Bangkok'), ('เสริมมิตร'), ('สำนักงานใหญ่');
 
+-- เบอร์ทั้งหมดที่มีให้เลือก ไม่จำเป็นต้องเรียงต่อกัน
+create table private.numbers (
+  number integer primary key check (number between 1 and 9999)
+);
+insert into private.numbers select generate_series(1, 200);
+
 -- primary key กันเบอร์ซ้ำ และ unique กันชื่อเดิมในสาขาเดิมเลือกสองเบอร์ แม้กดพร้อมกัน
 create table private.picks (
-  number integer constraint picks_number_key primary key,
+  number integer constraint picks_number_key primary key constraint picks_number_exists references private.numbers,
   name text not null,
   person_key text not null constraint picks_person_key unique,
   branch text not null,
@@ -45,6 +50,7 @@ create table private.cancelled_picks (
 
 alter table private.settings enable row level security;
 alter table private.branches enable row level security;
+alter table private.numbers enable row level security;
 alter table private.picks enable row level security;
 alter table private.cancelled_picks enable row level security;
 
@@ -78,7 +84,9 @@ $$;
 create function public.draw_state() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'ok', true, 'title', s.title, 'total', s.total, 'open', s.is_open,
+    'ok', true, 'title', s.title, 'open', s.is_open,
+    'total', (select count(*) from private.numbers),
+    'numbers', coalesce((select jsonb_agg(n.number order by n.number) from private.numbers n), '[]'),
     'branches', coalesce((select jsonb_agg(b.name order by b.position) from private.branches b), '[]'),
     'taken', coalesce((select jsonb_agg(p.number order by p.number) from private.picks p), '[]'))
   from private.settings s;
@@ -97,11 +105,12 @@ begin
   if v_name = '' or v_token = '' then
     return private.fail('invalid', 'กรุณากรอกข้อมูลให้ครบทุกช่อง');
   end if;
-  if not exists (select 1 from private.branches b where b.name = p_branch) then
+  perform 1 from private.branches b where b.name = p_branch for share; -- กันสาขาถูกแก้ชื่อระหว่างบันทึก
+  if not found then
     return private.fail('invalid', 'กรุณาเลือกสาขา');
   end if;
-  if p_number is null or p_number < 1 or p_number > v_settings.total then
-    return private.fail('invalid', 'เบอร์ไม่ถูกต้อง');
+  if not exists (select 1 from private.numbers n where n.number = p_number) then
+    return private.fail('gone', 'เบอร์นี้ไม่มีให้เลือกแล้ว กรุณาเลือกเบอร์อื่น');
   end if;
 
   if v_settings.is_open then
@@ -109,8 +118,11 @@ begin
       insert into private.picks (number, name, person_key, branch, token)
       values (p_number, v_name, v_person_key, p_branch, v_token) returning * into v_pick;
       return jsonb_build_object('ok', true, 'pick', private.public_pick(v_pick));
-    exception when unique_violation then
-      null; -- หาสาเหตุด้านล่าง
+    exception
+      when unique_violation then
+        null; -- หาสาเหตุด้านล่าง
+      when foreign_key_violation then
+        return private.fail('gone', 'เบอร์นี้ไม่มีให้เลือกแล้ว กรุณาเลือกเบอร์อื่น');
     end;
   end if;
 
@@ -177,14 +189,150 @@ begin
 end;
 $$;
 
+-- แปลงข้อความ เช่น "222, 333, 201-250" เป็นชุดเบอร์ ถ้าพิมพ์ผิดจะแจ้งส่วนที่ผิดผ่าน error
+create function private.parse_numbers(value text) returns integer[]
+language plpgsql immutable set search_path = '' as $$
+declare
+  v_text text := translate(coalesce(value, ''), '๐๑๒๓๔๕๖๗๘๙–—', '0123456789--');
+  v_part text;
+  v_from integer;
+  v_to integer;
+  v_result integer[] := '{}';
+begin
+  v_text := btrim(regexp_replace(v_text, '\s*-\s*', '-', 'g'), E' ,;\n\t\r');
+  if v_text = '' then
+    raise exception using errcode = 'P0001', message = 'กรุณาพิมพ์เบอร์';
+  end if;
+  foreach v_part in array regexp_split_to_array(v_text, '[\s,;]+') loop
+    if v_part !~ '^[0-9]{1,4}(-[0-9]{1,4})?$' then
+      raise exception using errcode = 'P0001', message = format('อ่าน "%s" ไม่ได้ ใช้ตัวเลข 1 ถึง 9999 เช่น 222, 333 หรือ 201-250', left(v_part, 30));
+    end if;
+    v_from := split_part(v_part, '-', 1)::integer;
+    v_to := coalesce(nullif(split_part(v_part, '-', 2), ''), v_from::text)::integer;
+    if v_from < 1 or v_to < v_from then
+      raise exception using errcode = 'P0001', message = format('ช่วงเบอร์ "%s" ไม่ถูกต้อง', v_part);
+    end if;
+    v_result := v_result || array(select generate_series(v_from, v_to));
+  end loop;
+  return array(select distinct n from unnest(v_result) n order by n);
+end;
+$$;
+
+create function public.draw_add_numbers(p_password text, p_numbers text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_numbers integer[];
+  v_added integer;
+begin
+  if not private.is_admin(p_password) then
+    return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
+  end if;
+  v_numbers := private.parse_numbers(p_numbers);
+  if (select count(*) from (select n.number from private.numbers n union select unnest(v_numbers)) x) > 2000 then
+    return private.fail('invalid', 'มีเบอร์รวมได้ไม่เกิน 2000 เบอร์');
+  end if;
+  insert into private.numbers (number) select unnest(v_numbers) on conflict do nothing;
+  get diagnostics v_added = row_count;
+  return jsonb_build_object('ok', true, 'added', v_added, 'skipped', cardinality(v_numbers) - v_added);
+exception when raise_exception then
+  return private.fail('invalid', sqlerrm);
+end;
+$$;
+
+create function public.draw_remove_numbers(p_password text, p_numbers text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_numbers integer[];
+  v_picked text;
+  v_removed integer;
+begin
+  if not private.is_admin(p_password) then
+    return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
+  end if;
+  v_numbers := private.parse_numbers(p_numbers);
+  select string_agg(p.number::text, ', ' order by p.number) into v_picked from private.picks p where p.number = any (v_numbers);
+  if v_picked is not null then
+    return private.fail('picked', format('ยังไม่ได้ลบ เพราะมีคนเลือกเบอร์ %s ไปแล้ว ต้องยกเลิกรายการนั้นในแท็บรายชื่อก่อน', v_picked));
+  end if;
+  delete from private.numbers n where n.number = any (v_numbers);
+  get diagnostics v_removed = row_count;
+  return jsonb_build_object('ok', true, 'removed', v_removed);
+exception
+  when raise_exception then
+    return private.fail('invalid', sqlerrm);
+  when foreign_key_violation then
+    return private.fail('picked', 'ยังไม่ได้ลบ เพราะมีคนเพิ่งเลือกเบอร์ในชุดนี้ กรุณาลองใหม่');
+end;
+$$;
+
+create function public.draw_add_branch(p_password text, p_name text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_name text := private.clean(p_name, 100);
+begin
+  if not private.is_admin(p_password) then
+    return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
+  end if;
+  if v_name = '' then
+    return private.fail('invalid', 'กรุณาพิมพ์ชื่อสาขา');
+  end if;
+  insert into private.branches (name) values (v_name);
+  return '{"ok": true}';
+exception when unique_violation then
+  return private.fail('duplicate', format('มีสาขา %s อยู่แล้ว', v_name));
+end;
+$$;
+
+-- เปลี่ยนชื่อสาขาในรายการที่พนักงานเลือกไปแล้วด้วย
+create function public.draw_rename_branch(p_password text, p_name text, p_new_name text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_name text := private.clean(p_new_name, 100);
+begin
+  if not private.is_admin(p_password) then
+    return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
+  end if;
+  if v_name = '' then
+    return private.fail('invalid', 'กรุณาพิมพ์ชื่อสาขา');
+  end if;
+  update private.branches b set name = v_name where b.name = p_name;
+  if not found then
+    return private.fail('not_found', 'ไม่พบสาขานี้ อาจถูกแก้หรือลบไปแล้ว');
+  end if;
+  update private.picks p set branch = v_name, person_key = private.person_key(v_name, p.name) where p.branch = p_name;
+  return '{"ok": true}';
+exception when unique_violation then
+  return private.fail('duplicate', format('มีสาขา %s หรือรายชื่อในสาขานั้นอยู่แล้ว', v_name));
+end;
+$$;
+
+-- ลบเฉพาะตัวเลือกสาขา รายการที่พนักงานเลือกไปแล้วยังอยู่
+create function public.draw_remove_branch(p_password text, p_name text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.is_admin(p_password) then
+    return private.fail('unauthorized', 'รหัสผ่านไม่ถูกต้อง');
+  end if;
+  if not exists (select 1 from private.branches b where b.name <> p_name) then
+    return private.fail('invalid', 'ต้องมีอย่างน้อยหนึ่งสาขา');
+  end if;
+  delete from private.branches b where b.name = p_name;
+  return '{"ok": true}';
+end;
+$$;
+
 revoke execute on all functions in schema private from public, anon, authenticated;
 revoke execute on function
   public.draw_state(), public.draw_pick(integer, text, text, text), public.draw_check(integer, text),
-  public.draw_list(text), public.draw_cancel(text, integer, text), public.draw_set_open(text, boolean)
+  public.draw_list(text), public.draw_cancel(text, integer, text), public.draw_set_open(text, boolean),
+  public.draw_add_numbers(text, text), public.draw_remove_numbers(text, text),
+  public.draw_add_branch(text, text), public.draw_rename_branch(text, text, text), public.draw_remove_branch(text, text)
   from public, authenticated;
 grant execute on function
   public.draw_state(), public.draw_pick(integer, text, text, text), public.draw_check(integer, text),
-  public.draw_list(text), public.draw_cancel(text, integer, text), public.draw_set_open(text, boolean)
+  public.draw_list(text), public.draw_cancel(text, integer, text), public.draw_set_open(text, boolean),
+  public.draw_add_numbers(text, text), public.draw_remove_numbers(text, text),
+  public.draw_add_branch(text, text), public.draw_rename_branch(text, text, text), public.draw_remove_branch(text, text)
   to anon;
 
 -- ตั้งรหัสผ่าน admin แยกต่างหาก อย่าบันทึกรหัสจริงลงไฟล์นี้ เพราะ repository เป็นแบบ public

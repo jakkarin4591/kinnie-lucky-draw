@@ -32,16 +32,21 @@
 
   function freeNumbers() {
     const taken = new Set(state.taken);
-    return Array.from({ length: state.total }, (_, i) => i + 1).filter((n) => !taken.has(n));
+    return state.numbers.filter((n) => !taken.has(n));
   }
 
+  // สร้างป้ายใหม่เฉพาะตอนชุดเบอร์เปลี่ยน
+  let boardKey = null;
   function buildBoard() {
-    $('board').replaceChildren(...Array.from({ length: state.total }, (_, i) => {
+    const key = state.numbers.join();
+    if (key === boardKey) return;
+    boardKey = key;
+    $('board').replaceChildren(...state.numbers.map((number) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'tag';
-      button.dataset.number = i + 1;
-      button.append(Object.assign(document.createElement('span'), { textContent: i + 1 }));
+      button.className = number > 999 ? 'tag long' : 'tag';
+      button.dataset.number = number;
+      button.append(Object.assign(document.createElement('span'), { textContent: number }));
       return button;
     }));
   }
@@ -49,7 +54,7 @@
   function render() {
     document.title = state.title;
     $('title').textContent = state.title;
-    if ($('board').childElementCount !== state.total) buildBoard();
+    buildBoard();
 
     const free = new Set(freeNumbers());
     for (const button of $('board').children) {
@@ -96,6 +101,7 @@
 
   function showTicket(pick) {
     $('ticket-number').textContent = pick.number;
+    $('ticket-number').classList.toggle('long', pick.number > 999);
     $('ticket-name').textContent = pick.name;
     $('ticket-meta').textContent = `${pick.branch}, ${formatTime(pick.time)}`;
     $('status').textContent = 'สวัสดีปีใหม่ ขอให้โชคดี';
@@ -203,7 +209,7 @@
       dialog.close();
       return showPersonForm(result.message);
     }
-    if (result.code === 'closed') refresh();
+    if (result.code === 'closed' || result.code === 'gone') refresh();
     setError('dialog-error', result.message);
   });
 

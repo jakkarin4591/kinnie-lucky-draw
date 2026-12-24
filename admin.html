@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="admin">
 <main>
@@ -30,6 +30,13 @@
         <button type="button" id="logout" class="plain">ออกจากระบบ</button>
       </div>
     </header>
+    <nav class="tabs" aria-label="เมนู admin">
+      <button type="button" data-tab="list" aria-pressed="true">รายชื่อ</button>
+      <button type="button" data-tab="settings" aria-pressed="false">ตั้งค่า</button>
+    </nav>
+    <p id="panel-error" class="error" role="alert" hidden></p>
+
+    <div id="tab-list">
     <div class="tools">
       <input type="search" id="search" placeholder="ค้นหาชื่อหรือเบอร์" aria-label="ค้นหา">
       <select id="branch" aria-label="กรองตามสาขา"></select>
@@ -39,7 +46,6 @@
       </select>
       <button type="button" id="export" class="plain">ดาวน์โหลด CSV</button>
     </div>
-    <p id="panel-error" class="error" role="alert" hidden></p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>เบอร์</th><th>ชื่อ-นามสกุล</th><th>สาขา</th><th>เวลา</th><th><span class="sr">จัดการ</span></th></tr></thead>
@@ -47,20 +53,46 @@
       </table>
     </div>
     <p id="empty" class="empty" hidden></p>
+    </div>
+
+    <div id="tab-settings" class="settings" hidden>
+      <section>
+        <h2>เบอร์จับสลาก</h2>
+        <p id="numbers-summary"></p>
+        <form id="numbers-form">
+          <label>เบอร์ที่ต้องการเพิ่มหรือลบ<input name="numbers" required autocomplete="off" placeholder="เช่น 222, 333, 201-250"></label>
+          <p class="hint">เบอร์ที่มีคนเลือกแล้วจะไม่เปลี่ยน และลบไม่ได้จนกว่าจะยกเลิกรายการนั้น</p>
+          <p id="numbers-message" role="status" hidden></p>
+          <div class="actions">
+            <button type="submit" value="remove" class="plain">ลบเบอร์</button>
+            <button type="submit" value="add" class="primary">เพิ่มเบอร์</button>
+          </div>
+        </form>
+      </section>
+      <section>
+        <h2>สาขา</h2>
+        <form id="branch-form" class="inline-form">
+          <label>เพิ่มสาขาใหม่<input name="name" required maxlength="100" autocomplete="off"></label>
+          <button type="submit" class="primary">เพิ่มสาขา</button>
+        </form>
+        <p id="branch-message" role="status" hidden></p>
+        <ul id="branch-list" class="branch-list"></ul>
+      </section>
+    </div>
   </section>
 </main>
 
 <dialog id="dialog" aria-labelledby="dialog-title">
   <h2 id="dialog-title"></h2>
-  <p>เบอร์นี้จะกลับไปว่างให้คนอื่นเลือกได้ และพนักงานคนนี้จะเลือกใหม่ได้อีกครั้ง</p>
+  <p id="dialog-body"></p>
   <p id="dialog-error" class="error" role="alert" hidden></p>
   <div class="actions">
-    <button type="button" id="keep" class="plain">ไม่ยกเลิก</button>
-    <button type="button" id="cancel" class="danger">ยกเลิกเบอร์</button>
+    <button type="button" id="keep" class="plain">กลับ</button>
+    <button type="button" id="proceed" class="danger"></button>
   </div>
 </dialog>
-<script src="config.js?v=3"></script>
-<script src="api.js?v=3"></script>
-<script src="admin.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="api.js?v=4"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>
