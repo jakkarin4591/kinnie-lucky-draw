@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b81d2c">
+<title>จับสลากปีใหม่ Kinnie Food</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="staff">
+<main>
+  <header class="intro">
+    <h1 id="title">จับสลากปีใหม่ Kinnie Food</h1>
+    <p id="status" role="status">กำลังโหลดเบอร์…</p>
+  </header>
+
+  <section id="board-view" hidden>
+    <div class="board-bar">
+      <p>แตะเบอร์ที่ต้องการ เลือกได้คนละ 1 เบอร์</p>
+      <button type="button" id="random" class="ghost">สุ่มเบอร์ให้ฉัน</button>
+    </div>
+    <div id="board" class="board"></div>
+  </section>
+
+  <section id="ticket-view" class="ticket-view" hidden>
+    <div class="ticket">
+      <p>เบอร์ของคุณ</p>
+      <strong id="ticket-number"></strong>
+      <p id="ticket-name" class="ticket-name"></p>
+      <p id="ticket-meta"></p>
+    </div>
+    <p>บันทึกเรียบร้อยแล้ว แคปหน้าจอนี้เก็บไว้เป็นหลักฐาน</p>
+    <button type="button" id="next-person" class="ghost">ให้คนอื่นเลือกต่อด้วยเครื่องนี้</button>
+  </section>
+
+  <button type="button" id="reload" class="primary" hidden>ลองโหลดอีกครั้ง</button>
+</main>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="form">
+    <h2 id="dialog-title">เบอร์ <span id="picked"></span></h2>
+    <p>กรอกข้อมูลแล้วกดยืนยัน เมื่อยืนยันแล้วจะเปลี่ยนเบอร์เองไม่ได้</p>
+    <label>ชื่อ-นามสกุล<input name="name" required maxlength="100" autocomplete="name"></label>
+    <label><span id="code-label">รหัสพนักงาน</span><input name="code" required maxlength="40" autocomplete="off"></label>
+    <label>สาขา<span id="branch-slot"></span></label>
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="back" class="plain">เลือกเบอร์อื่น</button>
+      <button type="submit" id="confirm" class="primary">ยืนยัน</button>
+    </div>
+  </form>
+</dialog>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

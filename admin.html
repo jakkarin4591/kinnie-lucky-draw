@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ผลการเลือกเบอร์ (admin)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+<main>
+  <form id="login" class="login" hidden>
+    <h1>เข้าสู่หน้า admin</h1>
+    <label>รหัสผ่าน<input type="password" name="password" required autocomplete="current-password"></label>
+    <p id="login-error" class="error" role="alert" hidden></p>
+    <button type="submit" class="primary">เข้าสู่ระบบ</button>
+  </form>
+
+  <section id="panel" hidden>
+    <header class="admin-head">
+      <div>
+        <h1 id="title"></h1>
+        <p id="summary" role="status"></p>
+      </div>
+      <button type="button" id="logout" class="plain">ออกจากระบบ</button>
+    </header>
+    <div class="tools">
+      <input type="search" id="search" placeholder="ค้นหาชื่อ รหัส หรือเบอร์" aria-label="ค้นหา">
+      <select id="branch" aria-label="กรองตามสาขา"></select>
+      <select id="sort" aria-label="เรียงลำดับ">
+        <option value="time">ล่าสุดก่อน</option>
+        <option value="number">เรียงตามเบอร์</option>
+      </select>
+      <button type="button" id="export" class="plain">ดาวน์โหลด CSV</button>
+      <a id="sheet" class="plain" target="_blank" rel="noopener">เปิด Google Sheet</a>
+    </div>
+    <p id="panel-error" class="error" role="alert" hidden></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>เบอร์</th><th>ชื่อ-นามสกุล</th><th id="code-head"></th><th>สาขา</th><th>เวลา</th><th><span class="sr">จัดการ</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="empty" hidden></p>
+  </section>
+</main>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title"></h2>
+  <p>เบอร์นี้จะกลับไปว่างให้คนอื่นเลือกได้ และพนักงานคนนี้จะเลือกใหม่ได้อีกครั้ง</p>
+  <p id="dialog-error" class="error" role="alert" hidden></p>
+  <div class="actions">
+    <button type="button" id="keep" class="plain">ไม่ยกเลิก</button>
+    <button type="button" id="cancel" class="danger">ยกเลิกเบอร์</button>
+  </div>
+</dialog>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
