@@ -5,6 +5,7 @@
   let password = sessionStorage.getItem('draw.admin') || '';
   let data = null;
   let cancelling = null;
+  let latestRequest = 0;
 
   function setError(id, message) {
     $(id).textContent = message || '';
@@ -12,6 +13,7 @@
   }
 
   function showLogin(message) {
+    latestRequest++;
     password = '';
     data = null;
     sessionStorage.removeItem('draw.admin');
@@ -22,9 +24,9 @@
   }
 
   async function refresh() {
-    const used = password;
-    const result = await callApi('draw_list', { p_password: used });
-    if (used !== password) return;
+    const request = ++latestRequest;
+    const result = await callApi('draw_list', { p_password: password });
+    if (request !== latestRequest) return; // มีคำขอใหม่กว่าแล้ว อย่าให้ข้อมูลเก่าทับ
     if (!result.ok) {
       if (result.code === 'unauthorized' || !data) return showLogin(result.message);
       return setError('panel-error', result.message);
@@ -98,6 +100,8 @@
     // not_found เกิดได้เมื่อระบบส่งซ้ำหลังเน็ตหลุด แปลว่ายกเลิกไปแล้ว
     if (!result.ok && result.code !== 'not_found') return setError('dialog-error', result.message);
     dialog.close();
+    data.picks = data.picks.filter((p) => p.number !== cancelling.number);
+    render();
     refresh();
   });
   $('keep').addEventListener('click', () => dialog.close());
