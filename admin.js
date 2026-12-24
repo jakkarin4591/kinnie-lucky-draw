@@ -1,5 +1,5 @@
 (function () {
-  const REFRESH_MS = 20000;
+  const REFRESH_MS = 10000;
   const $ = (id) => document.getElementById(id);
   const dialog = $('dialog');
   let password = sessionStorage.getItem('draw.admin') || '';
@@ -23,7 +23,7 @@
 
   async function refresh() {
     const used = password;
-    const result = await callApi({ action: 'list', password: used });
+    const result = await callApi('draw_list', { p_password: used });
     if (used !== password) return;
     if (!result.ok) {
       if (result.code === 'unauthorized' || !data) return showLogin(result.message);
@@ -59,7 +59,7 @@
   function render() {
     $('title').textContent = data.title;
     $('code-head').textContent = data.codeLabel;
-    $('sheet').href = data.sheetUrl;
+    $('toggle').textContent = data.open ? 'ปิดรับการเลือกเบอร์' : 'เปิดรับการเลือกเบอร์';
     $('summary').textContent = `เลือกแล้ว ${data.picks.length} คน เหลือ ${data.total - data.picks.length} จาก ${data.total} เบอร์ (${data.open ? 'เปิดรับอยู่' : 'ปิดรับแล้ว'})`;
     renderBranches();
     renderRows();
@@ -93,7 +93,7 @@
 
   $('cancel').addEventListener('click', async () => {
     $('cancel').disabled = true;
-    const result = await callApi({ action: 'cancel', password, number: cancelling.number, code: cancelling.code });
+    const result = await callApi('draw_cancel', { p_password: password, p_number: cancelling.number, p_code: cancelling.code });
     $('cancel').disabled = false;
     // not_found เกิดได้เมื่อระบบส่งซ้ำหลังเน็ตหลุด แปลว่ายกเลิกไปแล้ว
     if (!result.ok && result.code !== 'not_found') return setError('dialog-error', result.message);
@@ -111,6 +111,13 @@
     button.disabled = false;
     if (data) $('login').reset();
   });
+  $('toggle').addEventListener('click', async () => {
+    $('toggle').disabled = true;
+    const result = await callApi('draw_set_open', { p_password: password, p_open: !data.open });
+    await refresh();
+    $('toggle').disabled = false;
+    if (!result.ok) setError('panel-error', result.message);
+  });
   $('logout').addEventListener('click', () => showLogin());
 
   $('search').addEventListener('input', renderRows);
@@ -118,7 +125,8 @@
   $('sort').addEventListener('change', renderRows);
 
   $('export').addEventListener('click', () => {
-    const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
+    // เติม ' หน้าข้อความที่ Excel จะตีความเป็นสูตร
+    const quote = (value) => `"${String(value).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
     const lines = [['เบอร์', 'ชื่อ-นามสกุล', data.codeLabel, 'สาขา', 'เวลา'], ...visiblePicks().map((p) => [p.number, p.name, p.code, p.branch, formatTime(p.time)])];
     // BOM ทำให้ Excel อ่านภาษาไทยถูกต้อง
     const blob = new Blob(['\ufeff' + lines.map((l) => l.map(quote).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -129,7 +137,7 @@
 
   setInterval(() => { if (data && !document.hidden && !dialog.open) refresh(); }, REFRESH_MS);
 
-  if (!window.API_URL) showLogin('ยังไม่ได้ใส่ URL ใน config.js');
+  if (!window.SUPABASE_URL) showLogin('เว็บนี้ยังตั้งค่าไม่เสร็จ');
   else if (password) refresh();
   else showLogin();
 })();

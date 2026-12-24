@@ -1,13 +1,17 @@
 (function () {
-  const TIMEOUT_MS = 40000;
+  const TIMEOUT_MS = 20000;
 
-  async function request(body) {
+  async function request(name, params) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      // ไม่ตั้ง Content-Type เป็น JSON เพราะ Apps Script ไม่รองรับ CORS preflight
-      const options = body ? { method: 'POST', body: JSON.stringify(body) } : {};
-      const response = await fetch(window.API_URL, { ...options, signal: controller.signal });
+      const response = await fetch(`${window.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: window.SUPABASE_KEY },
+        body: JSON.stringify(params),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return await response.json();
     } finally {
       clearTimeout(timer);
@@ -15,13 +19,13 @@
   }
 
   // คำสั่งทุกตัวส่งซ้ำได้โดยไม่เกิดรายการซ้ำ จึงลองใหม่ให้เองเมื่อเน็ตสะดุด
-  window.callApi = async function (body) {
+  window.callApi = async function (name, params = {}) {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await request(body);
+        return await request(name, params);
       } catch (error) {
-        if (attempt === 3) return { ok: false, code: 'network', message: 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่' };
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1) + Math.random() * 2000));
+        if (attempt === 2) return { ok: false, code: 'network', message: 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่' };
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1) + Math.random() * 1000));
       }
     }
   };

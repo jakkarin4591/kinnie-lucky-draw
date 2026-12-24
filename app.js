@@ -1,5 +1,5 @@
 (function () {
-  const REFRESH_MS = 30000;
+  const REFRESH_MS = 10000;
   const $ = (id) => document.getElementById(id);
   const form = $('form');
   const dialog = $('dialog');
@@ -71,14 +71,8 @@
     const key = JSON.stringify(state.branches);
     if (key === branchKey) return;
     branchKey = key;
-    let field;
-    if (state.branches.length) {
-      field = document.createElement('select');
-      field.append(new Option('เลือกสาขา', ''), ...state.branches.map((b) => new Option(b, b)));
-    } else {
-      field = document.createElement('input');
-      field.maxLength = 100;
-    }
+    const field = document.createElement('select');
+    field.append(new Option('เลือกสาขา', ''), ...state.branches.map((b) => new Option(b, b)));
     field.name = 'branch';
     field.required = true;
     $('branch-slot').replaceChildren(field);
@@ -94,7 +88,7 @@
   }
 
   async function refresh() {
-    const result = await callApi();
+    const result = await callApi('draw_state');
     if (!result.ok) return result;
     state = result;
     if (!$('ticket-view').hidden) return result;
@@ -105,15 +99,15 @@
 
   async function load() {
     show(null);
-    if (!window.API_URL) {
-      $('status').textContent = 'เว็บนี้ยังตั้งค่าไม่เสร็จ (ยังไม่ได้ใส่ URL ใน config.js)';
+    if (!window.SUPABASE_URL) {
+      $('status').textContent = 'เว็บนี้ยังตั้งค่าไม่เสร็จ กรุณาลองใหม่ภายหลัง';
       return;
     }
     $('status').textContent = 'กำลังโหลดเบอร์…';
 
     const ticket = store.get('ticket');
     if (ticket) {
-      const result = await callApi({ action: 'check', token, number: ticket.number });
+      const result = await callApi('draw_check', { p_number: ticket.number, p_token: token });
       if (!result.ok || result.pick) return showTicket(result.pick || ticket);
       store.clear();
       token = newToken();
@@ -168,7 +162,7 @@
     setSubmitting(true);
     $('form-error').hidden = true;
     const { name, code, branch } = Object.fromEntries(new FormData(form));
-    const result = await callApi({ action: 'pick', number: selected, name, code, branch, token });
+    const result = await callApi('draw_pick', { p_number: selected, p_name: name, p_code: code, p_branch: branch, p_token: token });
     setSubmitting(false);
 
     if (result.ok) {

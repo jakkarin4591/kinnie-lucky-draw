@@ -1,2 +1,3 @@
-// วาง URL ของ Apps Script (ลงท้ายด้วย /exec) ระหว่างเครื่องหมายคำพูด
-window.API_URL = '';
+// ที่อยู่ฐานข้อมูล Supabase และ publishable key (เปิดเผยได้ ไม่ใช่รหัสลับ)
+window.SUPABASE_URL = 'https://bggijrrgdhwaazqdekia.supabase.co';
+window.SUPABASE_KEY = 'sb_publishable_dbi8Qeuy7Qe05VIOY5mUTw_I-seV5KL';

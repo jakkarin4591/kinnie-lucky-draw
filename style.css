@@ -85,6 +85,7 @@ label input, label select { margin-top: 4px; }
 .login .primary { width: 100%; margin-top: 18px; }
 .admin h1 { font-size: 1.625rem; }
 .admin-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 16px; }
 .tools input { flex: 2 1 220px; width: auto; }
 .tools select { flex: 1 1 150px; width: auto; }

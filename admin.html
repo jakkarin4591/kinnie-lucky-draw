@@ -25,7 +25,10 @@
         <h1 id="title"></h1>
         <p id="summary" role="status"></p>
       </div>
-      <button type="button" id="logout" class="plain">ออกจากระบบ</button>
+      <div class="head-actions">
+        <button type="button" id="toggle" class="plain"></button>
+        <button type="button" id="logout" class="plain">ออกจากระบบ</button>
+      </div>
     </header>
     <div class="tools">
       <input type="search" id="search" placeholder="ค้นหาชื่อ รหัส หรือเบอร์" aria-label="ค้นหา">
@@ -35,7 +38,6 @@
         <option value="number">เรียงตามเบอร์</option>
       </select>
       <button type="button" id="export" class="plain">ดาวน์โหลด CSV</button>
-      <a id="sheet" class="plain" target="_blank" rel="noopener">เปิด Google Sheet</a>
     </div>
     <p id="panel-error" class="error" role="alert" hidden></p>
     <div class="table-wrap">
