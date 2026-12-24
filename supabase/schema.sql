@@ -7,8 +7,8 @@ revoke all on schema private from public, anon, authenticated;
 
 create table private.settings (
   id boolean primary key default true check (id),
-  title text not null default 'จับสลากปีใหม่ Kinnie Food',
-  total integer not null default 195 check (total > 0),
+  title text not null default 'จับสลากปีใหม่ 2570 Kinnie Food',
+  total integer not null default 200 check (total > 0),
   is_open boolean not null default true,
   password_hash text
 );
