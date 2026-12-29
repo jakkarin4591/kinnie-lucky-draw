@@ -1,6 +1,5 @@
-// หิมะตกด้านหลังเนื้อหา ตอนนี้เป็นตัวอย่าง แสดงเฉพาะลิงก์ที่ลงท้ายด้วย ?snow
+// หิมะตกด้านหลังเนื้อหาในหน้าพนักงาน
 (function () {
-  if (!new URLSearchParams(location.search).has('snow')) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const FRAME_MS = 33; // ราว 30 ภาพต่อวินาที เพื่อประหยัดแบตเตอรี่
