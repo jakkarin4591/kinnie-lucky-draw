@@ -37,6 +37,13 @@ button:disabled { cursor: default; opacity: .6; }
 
 /* หน้าพนักงาน */
 .staff { background: var(--sky); color: var(--ink); min-height: 100vh; }
+/* พื้นหลังธงราว ลูกโป่ง และสายรุ้ง อยู่กับที่เวลาเลื่อนหน้า */
+.staff::before { content: ''; position: fixed; inset: 0 0 auto; z-index: -1; height: 100vh; height: 100lvh; background: url(party.svg) center top / cover; }
+.staff main { padding-top: 64px; }
+.staff .ghost { background: rgb(255 255 255 / .8); }
+.staff .ghost:hover { background: #fff; }
+/* ขอบฟ้าอ่อนช่วยให้อ่านข้อความออกเมื่อทับสายรุ้ง */
+.intro, .person-bar, .board-bar p, .ticket-view > p { text-shadow: 0 0 5px #a9ddf7, 0 0 5px #a9ddf7, 0 0 9px #a9ddf7; }
 .intro h1 { font-size: clamp(1.75rem, 6vw, 2.75rem); }
 .intro p { font-size: 1.1875rem; }
 #reload { margin-top: 20px; }
@@ -47,17 +54,23 @@ button:disabled { cursor: default; opacity: .6; }
 .tag {
   position: relative; height: 74px; padding: 0 5px; border: 0; background: none; opacity: 1;
 }
+/* วนทุก 7 ป้าย เพื่อไม่ให้สีเรียงเป็นแถบตรงกันทั้งคอลัมน์ */
+.tag { --tag: #ffd23f; --number: #0a3a60; --hole: #0a4570; }
+.tag:nth-child(7n + 2), .tag:nth-child(7n + 6) { --tag: #e23a5f; --number: #fff; --hole: #fff; }
+.tag:nth-child(7n + 3) { --tag: #0b5c94; --number: #fff; --hole: #fff; }
+.tag:nth-child(7n + 4) { --tag: #a8ecc9; --number: #0a4a3a; --hole: #0a4a3a; }
+.tag:nth-child(7n) { --tag: #ffb27a; --number: #5a2408; --hole: #5a2408; }
 .tag::before { content: ''; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--blue); }
 .tag span {
   position: relative; display: grid; place-items: center; height: 100%; padding-top: 16px;
-  background: radial-gradient(circle at 50% 12px, var(--blue) 4px, var(--paper) 4.7px);
-  color: var(--blue); border-radius: 6px;
+  background: radial-gradient(circle at 50% 12px, var(--hole) 4px, var(--tag) 4.7px);
+  color: var(--number); border-radius: 6px;
   font: 600 1.4375rem/1 var(--display); font-variant-numeric: tabular-nums;
   transform-origin: 50% 12px; transition: transform .18s ease-out;
 }
 .tag:nth-child(3n) span { transform: rotate(1.6deg); }
 .tag:nth-child(4n + 1) span { transform: rotate(-1.8deg); }
-.tag:not(:disabled):hover span, .tag:focus-visible span { background: radial-gradient(circle at 50% 12px, var(--blue) 4px, var(--yellow) 4.7px); transform: rotate(5deg); }
+.tag:not(:disabled):hover span, .tag:focus-visible span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--blue-deep); transform: rotate(5deg); }
 .tag:disabled { opacity: 1; }
 .tag:disabled span { opacity: .55; }
 .tag.gone span { visibility: hidden; }
