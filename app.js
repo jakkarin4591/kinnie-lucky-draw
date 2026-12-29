@@ -67,6 +67,8 @@
     $('person-bar').hidden = !person;
     if (person) $('person').textContent = `${person.name}, ${person.branch}`;
     $('random').hidden = !state.open || free.size === 0;
+    $('remaining').textContent = `${free.size} / ${state.total}`;
+    $('remaining-pill').hidden = false;
     $('status').textContent =
       free.size === 0 ? 'ทุกเบอร์ถูกเลือกครบแล้ว'
       : !state.open ? 'ขณะนี้ปิดรับการเลือกเบอร์'
@@ -104,6 +106,7 @@
     $('ticket-number').classList.toggle('long', pick.number > 999);
     $('ticket-name').textContent = pick.name;
     $('ticket-meta').textContent = `${pick.branch}, ${formatTime(pick.time)}`;
+    $('remaining-pill').hidden = true;
     $('status').textContent = 'สวัสดีปีใหม่ ขอให้โชคดี';
     show('ticket');
     window.scrollTo(0, 0);

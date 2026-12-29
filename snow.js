@@ -19,7 +19,7 @@
       speed: 28 + depth * 50, // พิกเซลต่อวินาที
       sway: 8 + Math.random() * 18,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.6 + depth * 0.4,
+      alpha: 0.4 + depth * 0.4,
     };
   }
 
