@@ -1,4 +1,4 @@
-// หิมะตกด้านหลังเนื้อหาในหน้าพนักงาน
+// หิมะตกด้านหลังเนื้อหาใช้ทั้งหน้าพนักงานและหน้า admin
 (function () {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

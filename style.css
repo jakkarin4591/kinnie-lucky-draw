@@ -38,8 +38,8 @@ button:disabled { cursor: default; opacity: .6; }
 /* หน้าพนักงาน */
 .staff { background: var(--sky); color: var(--ink); min-height: 100vh; }
 /* พื้นหลังธงราว ลูกโป่ง และสายรุ้ง อยู่กับที่เวลาเลื่อนหน้า */
-.staff::before { content: ''; position: fixed; inset: 0 0 auto; z-index: -1; height: 100vh; height: 100lvh; background: url(party.svg) center top / cover; }
-.staff main { padding-top: 64px; }
+body::before { content: ''; position: fixed; inset: 0 0 auto; z-index: -1; height: 100vh; height: 100lvh; background: url(party.svg) center top / cover; }
+main { padding-top: 64px; }
 .staff .ghost { background: rgb(255 255 255 / .8); }
 .staff .ghost:hover { background: #fff; }
 .snow { position: fixed; inset: 0 0 auto; z-index: -1; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
@@ -107,7 +107,9 @@ label input, label select { margin-top: 4px; }
 .error { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #fdecee; color: var(--red-deep); font-weight: 600; }
 
 /* หน้า admin */
-.admin { background: #fff; }
+.admin { background: var(--sky); min-height: 100vh; }
+.admin main { max-width: 1100px; }
+#panel, .login { padding: 24px; border-radius: 16px; background: #fff; }
 .login { max-width: 360px; margin: 12vh auto 0; }
 .login .primary { width: 100%; margin-top: 18px; }
 .admin h1 { font-size: 1.625rem; }
